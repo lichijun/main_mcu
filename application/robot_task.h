@@ -32,13 +32,15 @@ void OSTaskInit()
 void StartINSTask(void *argument)
 {
     Comm_Data_Test_st data = {125, 777, 12.34};
+    int16_t raw_acc[3];
+    int16_t raw_gyro[3];
     for(;;)
     {
-        // printf("hello\n");
-        // MyPrintf("hello%d\r\n", 1);
-        // char content[10] = "hello\r\n";
-        // HAL_UART_Transmit_DMA(&huart4, content, 7);
-        SendFrame(COMM_CMD_TEST, (uint8_t*)&data, sizeof(Comm_Data_Test_st));
+        Mpu6050ReadRawAcc(raw_acc);
+        Mpu6050ReadRawGyro(raw_gyro);
+        MyPrintf("Acc:%d %d %d Gyro:%d %d %d\r\n", raw_acc[0], raw_acc[1], raw_acc[2],
+            raw_gyro[0], raw_gyro[1], raw_gyro[2]);
+        // SendFrame(COMM_CMD_TEST, (uint8_t*)&data, sizeof(Comm_Data_Test_st));
         osDelay(1000);
         HAL_GPIO_TogglePin(LED4_GPIO_Port, LED4_Pin);
     }

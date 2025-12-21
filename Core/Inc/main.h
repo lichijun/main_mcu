@@ -59,6 +59,10 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define LED4_Pin GPIO_PIN_4
 #define LED4_GPIO_Port GPIOC
+#define SIM_IIC_SDA_Pin GPIO_PIN_11
+#define SIM_IIC_SDA_GPIO_Port GPIOA
+#define SIM_IIC_CLK_Pin GPIO_PIN_12
+#define SIM_IIC_CLK_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 

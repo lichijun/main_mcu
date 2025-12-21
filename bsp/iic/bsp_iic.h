@@ -1,4 +1,5 @@
 #include "i2c.h"
+#include "bsp_sim_iic.h"
 #include "stdint.h"
 
 #define IIC_DEVICE_CNT 2   // C板引出了I2C2和I2C3
@@ -11,7 +12,7 @@ typedef enum
     IIC_BLOCK_MODE = 0, // 阻塞模式
     IIC_IT_MODE,        // 中断模式
     IIC_DMA_MODE,       // DMA模式
-
+    IIC_SIM_MODE,       // 模拟iic模式
 } IIC_Work_Mode_e;
 
 /* I2C MEM工作模式枚举,这两种方法都是阻塞 */
@@ -19,6 +20,8 @@ typedef enum
 {
     IIC_READ_MEM = 0, // 读取从机内部的寄存器or内存
     IIC_WRITE_MEM,    // 写入从机内部的寄存器or内存
+    SIM_IIC_READ_MEM, // 模拟iic读
+    SIM_IIC_WRITE_MEM,// 模拟iic写
 } IIC_Mem_Mode_e;
 
 /* Seq传输工作模式枚举,注意HOLD_ON要在IT或DMA下使用 */
@@ -33,6 +36,7 @@ typedef enum
 typedef struct iic_temp_s
 {
     I2C_HandleTypeDef *handle; // i2c handle
+    Sim_IIC_Handle_s sim_handle;
     uint8_t dev_address;       // 暂时只支持7位地址(还有一位是读写位)
 
     IIC_Work_Mode_e work_mode;             // 工作模式
@@ -47,6 +51,7 @@ typedef struct iic_temp_s
 typedef struct
 {
     I2C_HandleTypeDef *handle;       // i2c handle
+    Sim_IIC_Handle_s sim_handle;
     uint8_t dev_address;             // 暂时只支持7位地址(还有一位是读写位),注意不需要左移
     IIC_Work_Mode_e work_mode;       // 工作模式
     void (*callback)(IICInstance *); // 接收完成后的回调函数

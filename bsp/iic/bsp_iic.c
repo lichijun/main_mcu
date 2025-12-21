@@ -19,6 +19,7 @@ IICInstance *IICRegister(IIC_Init_Config_s *conf)
     instance->callback = conf->callback;
     instance->work_mode = conf->work_mode;
     instance->handle = conf->handle;
+    instance->sim_handle = conf->sim_handle;
     instance->id = conf->id;
 
     iic_instance[idx++] = instance;
@@ -113,6 +114,14 @@ void IICAccessMem(IICInstance *iic, uint16_t mem_addr, uint8_t *data, uint16_t s
     else if (mem_mode == IIC_READ_MEM)
     {
         HAL_I2C_Mem_Read(iic->handle, iic->dev_address, mem_addr, bit_flag, data, size, 100);
+    }
+    else if (mem_mode == SIM_IIC_WRITE_MEM)
+    {
+        Sim_I2C_Mem_Write(iic->sim_handle, iic->dev_address, mem_addr, size, data);
+    }
+    else if (mem_mode == SIM_IIC_READ_MEM)
+    {
+        Sim_I2C_Mem_Read(iic->sim_handle, iic->dev_address, mem_addr, size, data);
     }
     else
     {
