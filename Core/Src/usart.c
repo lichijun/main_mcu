@@ -327,6 +327,14 @@ void HandleErr(const char* func)
 
 void MyPrintf(const char* format, ...)
 {
+  if (osKernelGetState() != osKernelRunning) {
+    va_list args;
+    va_start(args, format);
+    vprintf(format, args);
+    va_end(args);
+    return;
+  }
+
   uint32_t originalBASEPRI = taskENTER_CRITICAL_FROM_ISR();
 
   va_list args;

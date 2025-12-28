@@ -10,6 +10,7 @@
 typedef enum
 {
     COMM_CMD_TEST = 0,
+    COMM_CMD_IMU = 1,
 } Comm_Cmd_e;
 
 #pragma pack(1)
@@ -19,6 +20,16 @@ typedef struct
     uint16_t u16Num;
     float fNum;
 } Comm_Data_Test_st;
+
+typedef struct
+{
+    float fAccX;
+    float fAccY;
+    float fAccZ;
+    float fGyroX;
+    float fGyroY;
+    float fGyroZ;
+} Comm_Data_Imu_st;
 
 #pragma pack()
 

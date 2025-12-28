@@ -98,4 +98,6 @@ void DWT_Delay(float Delay);
  */
 void DWT_SysTimeUpdate(void);
 
+void DWT_Delay_us(uint32_t Delay);
+
 #endif /* BSP_DWT_H_ */

@@ -31,7 +31,6 @@
  */
 #define IIC_PIN_OUT_MODE(GPIOx, PIN)  do{ \
     GPIO_InitTypeDef GPIO_InitStruct = {0}; \
-    HAL_GPIO_DeInit(GPIOx, PIN); \
     GPIO_InitStruct.Pin = PIN; \
     GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;  \
     GPIO_InitStruct.Pull = GPIO_NOPULL;          \
@@ -46,7 +45,6 @@
  */
 #define IIC_PIN_IN_MODE(GPIOx, PIN)   do{ \
     GPIO_InitTypeDef __gpio_init = {0}; \
-    HAL_GPIO_DeInit(GPIOx, PIN); \
     __gpio_init.Pin = PIN; \
     __gpio_init.Mode = GPIO_MODE_INPUT;     \
     __gpio_init.Pull = GPIO_NOPULL;         \
@@ -78,10 +76,10 @@ static int IIC_Start(Sim_IIC_Handle_s handle)
     IIC_SDA_SET(handle);
 	if(!READ_SDA(handle))return 0;	
 	IIC_SCL_SET(handle);
-	DWT_Delay(0.000001);
+	DWT_Delay_us(1);
  	IIC_SDA_RESET(handle);//START:when CLK is high,DATA change form high to low 
 	if(READ_SDA(handle))return 0;
-	DWT_Delay(0.000001);
+	DWT_Delay_us(1);
 	IIC_SCL_RESET(handle);//钳住I2C总线，准备发送或接收数据 
 	return 1;
 }
@@ -91,10 +89,10 @@ static void IIC_Stop(Sim_IIC_Handle_s handle)
     IIC_SDA_OUT(handle);  // SDA设置为输出
     IIC_SCL_RESET(handle); // 拉低SCL
     IIC_SDA_RESET(handle); // 拉低SDA
-    DWT_Delay(0.000001);
+    DWT_Delay_us(1);
     IIC_SCL_SET(handle);  // 拉高SCL
     IIC_SDA_SET(handle);  // 拉高SDA，产生停止信号
-    DWT_Delay(0.000001);						   	
+    DWT_Delay_us(1);	
 }
 
 static int IIC_Wait_Ack(Sim_IIC_Handle_s handle)
@@ -102,9 +100,9 @@ static int IIC_Wait_Ack(Sim_IIC_Handle_s handle)
     uint8_t ucErrTime = 0;
     IIC_SDA_IN(handle);      // SDA设置为输入  
     IIC_SDA_SET(handle);     // 释放SDA线
-    DWT_Delay(0.000001);	   
+    DWT_Delay_us(1);	   
     IIC_SCL_SET(handle);     // 拉高SCL
-    DWT_Delay(0.000001);	 
+    DWT_Delay_us(1);	 
     while(READ_SDA(handle))  // 等待SDA拉低
     {
         ucErrTime++;
@@ -113,7 +111,7 @@ static int IIC_Wait_Ack(Sim_IIC_Handle_s handle)
             IIC_Stop(handle);
             return 0;
         }
-        DWT_Delay(0.000001);
+        DWT_Delay_us(1);
     }
     IIC_SCL_RESET(handle);   // 拉低SCL，结束应答检测
     return 1;  
@@ -124,9 +122,9 @@ static void IIC_Ack(Sim_IIC_Handle_s handle)
     IIC_SCL_RESET(handle);   // 拉低SCL
     IIC_SDA_OUT(handle);     // SDA设置为输出
     IIC_SDA_RESET(handle);   // 拉低SDA表示应答
-    DWT_Delay(0.000001);
+    DWT_Delay_us(1);
     IIC_SCL_SET(handle);     // 拉高SCL，让从机读取应答
-    DWT_Delay(0.000001);
+    DWT_Delay_us(1);
     IIC_SCL_RESET(handle);   // 拉低SCL
 }
 	
@@ -135,14 +133,14 @@ static void IIC_NAck(Sim_IIC_Handle_s handle)
     IIC_SCL_RESET(handle);   // 拉低SCL
     IIC_SDA_OUT(handle);     // SDA设置为输出
     IIC_SDA_SET(handle);     // 拉高SDA表示非应答
-    DWT_Delay(0.000001);
+    DWT_Delay_us(1);
     IIC_SCL_SET(handle);     // 拉高SCL，让从机读取非应答
-    DWT_Delay(0.000001);
+    DWT_Delay_us(1);
     IIC_SCL_RESET(handle);   // 拉低SCL
 }
 
 static void IIC_Send_Byte(Sim_IIC_Handle_s handle, uint8_t txd)
-{                        
+{            
     uint8_t t;   
     IIC_SDA_OUT(handle);  // SDA设置为输出	    
     IIC_SCL_RESET(handle); // 拉低时钟开始数据传输
@@ -154,12 +152,12 @@ static void IIC_Send_Byte(Sim_IIC_Handle_s handle, uint8_t txd)
         else
             IIC_SDA_RESET(handle);
         txd <<= 1; 	  
-        DWT_Delay(0.000001);   
+        DWT_Delay_us(1);  
         IIC_SCL_SET(handle);  // 拉高SCL，从机读取数据
-        DWT_Delay(0.000001); 
+        DWT_Delay_us(1);  
         IIC_SCL_RESET(handle); // 拉低SCL，准备下一位数据
-        DWT_Delay(0.000001);
-    }	 
+        DWT_Delay_us(1);  
+    }	
 } 	 
   
 static uint8_t IIC_Read_Byte(Sim_IIC_Handle_s handle, unsigned char ack)
@@ -169,13 +167,13 @@ static uint8_t IIC_Read_Byte(Sim_IIC_Handle_s handle, unsigned char ack)
     for(i = 0; i < 8; i++)
     {
         IIC_SCL_RESET(handle); 
-        DWT_Delay(0.000002);
+        DWT_Delay_us(2);
         IIC_SCL_SET(handle);   // 拉高SCL，从机输出数据
         receive <<= 1;         // 左移接收数据
         if(READ_SDA(handle))   // 读取SDA电平
             receive++;   
-        DWT_Delay(0.000002); 
-    }					 
+        DWT_Delay_us(2);
+    }	
     if(ack)
         IIC_Ack(handle);  // 发送ACK
     else

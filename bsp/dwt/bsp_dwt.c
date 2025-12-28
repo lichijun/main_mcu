@@ -132,3 +132,10 @@ void DWT_Delay(float Delay)
     while ((DWT->CYCCNT - tickstart) < wait * (float)CPU_FREQ_Hz)
         ;
 }
+
+void DWT_Delay_us(uint32_t Delay)
+{
+    uint32_t tickstart = DWT->CYCCNT;
+    while ((DWT->CYCCNT - tickstart) < Delay * CPU_FREQ_Hz_us)
+        ;
+}
