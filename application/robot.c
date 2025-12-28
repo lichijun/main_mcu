@@ -34,6 +34,7 @@ void RobotInit()
         },
     };
     Mpu6050Instance *mpu6050 = Mpu6050Init(&mpu6050_conf);
+    Mpu6050StaticCalibrate(100);
 
     OSTaskInit();
 

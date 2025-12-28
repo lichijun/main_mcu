@@ -132,6 +132,9 @@ int mpu_set_sensors(Mpu6050Instance *instance, unsigned char sensors);
 Mpu6050Instance *Mpu6050Init(Mpu6050_Init_Config_s *config)
 {
     Mpu6050Instance *instance = (Mpu6050Instance *)malloc(sizeof(Mpu6050Instance));
+    /* 初始化偏置为 0 */
+    instance->accBias[0] = instance->accBias[1] = instance->accBias[2] = 0.0f;
+    instance->gyroBias[0] = instance->gyroBias[1] = instance->gyroBias[2] = 0.0f;
     instance->gpio_scl = GPIORegister(&config->gpio_conf_scl);
     instance->gpio_sda = GPIORegister(&config->gpio_conf_sda);
     instance->iic = IICRegister(&config->iic_config);
@@ -209,6 +212,9 @@ void Mpu6050ReadAcc(float *accData)
     accData[0] = rawData[0] * ACC_CONVERT_FACTOR;
     accData[1] = rawData[1] * ACC_CONVERT_FACTOR;
     accData[2] = rawData[2] * ACC_CONVERT_FACTOR;
+    accData[0] -= MPU6050_instance->accBias[0];
+    accData[1] -= MPU6050_instance->accBias[1];
+    accData[2] -= MPU6050_instance->accBias[2];
 }
 
 /**
@@ -223,6 +229,9 @@ void Mpu6050ReadGyro(float *gyroData)
     gyroData[0] = rawData[0] * GYRO_CONVERT_FACTOR;
     gyroData[1] = rawData[1] * GYRO_CONVERT_FACTOR;
     gyroData[2] = rawData[2] * GYRO_CONVERT_FACTOR;
+    gyroData[0] -= MPU6050_instance->gyroBias[0];
+    gyroData[1] -= MPU6050_instance->gyroBias[1];
+    gyroData[2] -= MPU6050_instance->gyroBias[2];
 }
 
 /*
@@ -366,4 +375,41 @@ int mpu_set_sensors(Mpu6050Instance *instance, unsigned char sensors)
     IICAccessMem(instance->iic, reg.pwr_mgmt_2, &data, 1, SIM_IIC_WRITE_MEM, 1);
     DWT_Delay(0.050);
     return 0;
+}
+
+/* 静态校准：采样并计算均值，返回零偏（加计以 m/s^2，陀螺以 deg/s） */
+void Mpu6050StaticCalibrate(uint16_t samples)
+{
+    if (samples == 0) samples = 200;
+    float sumAcc[3] = {0.0, 0.0, 0.0};
+    float sumGyro[3] = {0.0, 0.0, 0.0};
+
+    for (uint16_t i = 0; i < samples; i++) {
+        float acc[3], gyro[3];
+        Mpu6050ReadAcc(acc);
+        Mpu6050ReadGyro(gyro);
+        for (int j = 0; j < 3; j++) {
+            sumAcc[j] += acc[j];
+            sumGyro[j] += gyro[j];
+        }
+        DWT_Delay_us(10000); /* 10ms 间隔，约 100Hz */
+    }
+
+    float meanAcc[3], meanGyro[3];
+    for (int j = 0; j < 3; j++) {
+        meanAcc[j] = (float)(sumAcc[j] / samples);
+        meanGyro[j] = (float)(sumGyro[j] / samples);
+    }
+
+    /* 期望在 Z 向上静止时，加速度为 +g 在 Z 轴（注意坐标系与正负取决于安装） */
+    float expectAcc[3] = {0.0f, 0.0f, GRAVITY_ACCELERATION};
+
+    for (int j = 0; j < 3; j++) {
+        MPU6050_instance->accBias[j] = meanAcc[j] - expectAcc[j]; /* measured - expected => bias */
+        MPU6050_instance->gyroBias[j] = meanGyro[j];              /* 停止时应为 0 */
+    }
+
+    /* 打印结果便于观察 */
+    MyPrintf("MPU calib accBias: %d, %d, %d\r\n", (int)(MPU6050_instance->accBias[0] * 1000), (int)(MPU6050_instance->accBias[1] * 1000), (int)(MPU6050_instance->accBias[2] * 1000));
+    MyPrintf("MPU calib gyroBias: %d, %d, %d\r\n", (int)(MPU6050_instance->gyroBias[0] * 1000), (int)(MPU6050_instance->gyroBias[1] * 1000), (int)(MPU6050_instance->gyroBias[2] * 1000));
 }
